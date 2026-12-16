@@ -1,0 +1,41 @@
+
+name: Build ULTIMATE UNO Windows x86
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build Windows x86
+        run: >
+          msbuild UltimateUNO.Windows.csproj
+          /restore
+          /p:Configuration=Release
+          /p:Platform=x86
+          /p:OutputPath=artifacts\
+
+      - name: Package game files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "artifacts\Game" | Out-Null
+          Copy-Item "Game\*" "artifacts\Game\" -Recurse -Force
+          Compress-Archive -Path "artifacts\*" -DestinationPath "ULTIMATE_UNO_Windows_x86.zip" -Force
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ULTIMATE_UNO_Windows_x86
+          path: ULTIMATE_UNO_Windows_x86.zip
+          if-no-files-found: error
